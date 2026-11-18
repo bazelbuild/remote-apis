@@ -972,11 +972,14 @@ message Platform {
 // `ExecutionHints` is a set of optional, advisory key-value pairs
 // describing preferences for how an
 // [Action][build.bazel.remote.execution.v2.Action] should be executed.
-// Unlike [Platform][build.bazel.remote.execution.v2.Platform]
-// properties, hints are not requirements: a server MAY ignore any or
-// all hints, and MUST NOT reject an execution solely because it does
-// not recognize a hint. Their interpretation and effect on execution
-// and caching is implementation defined.
+// Hints are not requirements: a server MAY ignore any or all hints, and
+// MUST NOT reject an execution solely because it does not recognize a
+// hint. Their interpretation and effect on execution and caching is
+// implementation defined. As execution hints are not part of the action
+// key and only exist on the execute request the client MUST accept any
+// execution of actions which differ only by hint as equivalent. The
+// server MAY treat two execute requests with different execution hints
+// as different executions.
 //
 // Two successful executions of actions that differ only by their hints
 // SHOULD NOT produce different results, but a server MAY fail an
