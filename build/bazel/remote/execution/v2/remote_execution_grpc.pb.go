@@ -983,6 +983,15 @@ type ContentAddressableStorageClient interface {
 	// then use this API to store information on how the chunks compose the
 	// original blob.
 	//
+	// A client that wants to create a blob by appending data to an existing
+	// blob (e.g., a log file or archive that grows over time) can list the
+	// digest of the existing blob (or a leading part of it that ends at a chunk
+	// boundary) as the first chunk, followed by the digests of the remaining
+	// chunks. By additionally providing
+	// [RegisterChunkMappingRequest.first_chunk_hasher_state][build.bazel.remote.execution.v2.RegisterChunkMappingRequest.first_chunk_hasher_state],
+	// the server can validate the digest of the resulting blob without reading
+	// and rehashing the contents of the existing blob.
+	//
 	// Servers which implement this functionality MUST declare that they support
 	// it by setting the
 	// [CacheCapabilities.splice_blob_support][build.bazel.remote.execution.v2.CacheCapabilities.splice_blob_support]
@@ -1503,6 +1512,15 @@ type ContentAddressableStorageServer interface {
 	// are already available in the remote CAS and upload the missing chunks, and
 	// then use this API to store information on how the chunks compose the
 	// original blob.
+	//
+	// A client that wants to create a blob by appending data to an existing
+	// blob (e.g., a log file or archive that grows over time) can list the
+	// digest of the existing blob (or a leading part of it that ends at a chunk
+	// boundary) as the first chunk, followed by the digests of the remaining
+	// chunks. By additionally providing
+	// [RegisterChunkMappingRequest.first_chunk_hasher_state][build.bazel.remote.execution.v2.RegisterChunkMappingRequest.first_chunk_hasher_state],
+	// the server can validate the digest of the resulting blob without reading
+	// and rehashing the contents of the existing blob.
 	//
 	// Servers which implement this functionality MUST declare that they support
 	// it by setting the
