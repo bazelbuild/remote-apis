@@ -43,7 +43,7 @@ The following standard property `name`s are defined:
     - `rv64g` (little endian)
     - `sparc-v9` (big endian)
     - `x86-32`
-    - `x86-64`, also spelled `x86_64`
+    - `x86-64`, also spelled `x86_64` or `amd64`
 
   Each spelling for an architecture expresses the same requirement.
 
