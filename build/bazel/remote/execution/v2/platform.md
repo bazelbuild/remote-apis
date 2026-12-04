@@ -32,7 +32,7 @@ The following standard property `name`s are defined:
 
     - `arm-a32` (little endian)
     - `arm-a32-be` (big endian)
-    - `arm-a64` (little endian)
+    - `arm-a64` (little endian), also spelled `arm64` or `aarch64`
     - `arm-a64-be` (big endian)
     - `arm-t32` (little endian)
     - `arm-t32-be` (big endian)
@@ -43,7 +43,9 @@ The following standard property `name`s are defined:
     - `rv64g` (little endian)
     - `sparc-v9` (big endian)
     - `x86-32`
-    - `x86-64`
+    - `x86-64`, also spelled `x86_64` or `amd64`
+
+  Each spelling for an architecture expresses the same requirement.
 
   The following standard instruction set extension and version values are
   defined:
