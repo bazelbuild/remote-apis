@@ -6,6 +6,8 @@ values can be added by submitting a PR against this repository, which requires
 signing the [Google CLA](https://opensource.google/documentation/reference/cla).
 If signing the Google CLA is undesirable, you may submit an issue instead.
 
+## Platform properties
+
 The following standard property `name`s are defined:
 
 * `OSFamily`: This describes the operating system family. Multiple values
@@ -126,3 +128,27 @@ The following standard property `name`s are defined:
     ]
   }
   ```
+
+## Execution hints
+
+Execution hints are arbitrary key-value string pairs that convey hints
+about the execution to the remote environment. Execution hints are
+advisory metadata that is not considered part of the action key. The
+interpretation of an execution hint, and its effect on execution and
+caching, is implementation defined.
+
+As execution hints are not part of the action key and only exist on the
+execute request the client MUST accept the result of execution of
+actions which differ only by hint as equivalent. The server MAY treat
+two execute requests with different execution hints as different
+executions.
+
+Two successful executions of actions that differ only by their hints
+SHOULD NOT produce different results, but a server MAY fail an execution
+because of its hints for any reason, for example when a hint is not
+following the servers expected format.
+
+Execution hints are intended for use cases such as routing (e.g. "prefer
+a worker that recently fetched a similar input root") and supplying
+side-channel information that should not be part of the action key (such
+as API keys, license keys or other secrets).
