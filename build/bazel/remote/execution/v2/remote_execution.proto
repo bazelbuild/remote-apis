@@ -2329,6 +2329,13 @@ message DigestFunction {
     // be converted from and to the ones used by the Git version control
     // system.
     GITSHA1 = 10;
+
+    // Identical to SHA256, except that "blob ${sizeBytes}\0" is prepended to
+    // the blob's contents before hashing, where ${sizeBytes} is the
+    // uncompressed byte count in decimal without leading zeroes and \0 is
+    // a single zero byte. Digest.size_bytes does not include the header.
+    // See https://git-scm.com/docs/hash-function-transition/2.55.0#_object_names.
+    GITSHA256 = 11;
   }
 }
 
