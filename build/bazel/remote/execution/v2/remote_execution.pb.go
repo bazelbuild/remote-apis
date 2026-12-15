@@ -247,6 +247,12 @@ const (
 	// be converted from and to the ones used by the Git version control
 	// system.
 	DigestFunction_GITSHA1 DigestFunction_Value = 10
+	// Identical to SHA256, except that "blob ${sizeBytes}\0" is prepended to
+	// the blob's contents before hashing, where ${sizeBytes} is the
+	// uncompressed byte count in decimal without leading zeroes and \0 is
+	// a single zero byte. Digest.size_bytes does not include the header.
+	// See https://git-scm.com/docs/hash-function-transition/2.55.0#_object_names.
+	DigestFunction_GITSHA256 DigestFunction_Value = 11
 )
 
 // Enum value maps for DigestFunction_Value.
@@ -263,6 +269,7 @@ var (
 		8:  "SHA256TREE",
 		9:  "BLAKE3",
 		10: "GITSHA1",
+		11: "GITSHA256",
 	}
 	DigestFunction_Value_value = map[string]int32{
 		"UNKNOWN":    0,
@@ -276,6 +283,7 @@ var (
 		"SHA256TREE": 8,
 		"BLAKE3":     9,
 		"GITSHA1":    10,
+		"GITSHA256":  11,
 	}
 )
 
@@ -5947,8 +5955,8 @@ const file_build_bazel_remote_execution_v2_remote_execution_proto_rawDesc = "" +
 	"\x16execution_capabilities\x18\x02 \x01(\v26.build.bazel.remote.execution.v2.ExecutionCapabilitiesR\x15executionCapabilities\x12P\n" +
 	"\x16deprecated_api_version\x18\x03 \x01(\v2\x1a.build.bazel.semver.SemVerR\x14deprecatedApiVersion\x12B\n" +
 	"\x0flow_api_version\x18\x04 \x01(\v2\x1a.build.bazel.semver.SemVerR\rlowApiVersion\x12D\n" +
-	"\x10high_api_version\x18\x05 \x01(\v2\x1a.build.bazel.semver.SemVerR\x0ehighApiVersion\"\x9d\x01\n" +
-	"\x0eDigestFunction\"\x8a\x01\n" +
+	"\x10high_api_version\x18\x05 \x01(\v2\x1a.build.bazel.semver.SemVerR\x0ehighApiVersion\"\xac\x01\n" +
+	"\x0eDigestFunction\"\x99\x01\n" +
 	"\x05Value\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\n" +
 	"\n" +
@@ -5966,7 +5974,8 @@ const file_build_bazel_remote_execution_v2_remote_execution_proto_rawDesc = "" +
 	"\n" +
 	"\x06BLAKE3\x10\t\x12\v\n" +
 	"\aGITSHA1\x10\n" +
-	"\"L\n" +
+	"\x12\r\n" +
+	"\tGITSHA256\x10\v\"L\n" +
 	"\x10ChunkingFunction\"8\n" +
 	"\x05Value\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\x11\n" +
