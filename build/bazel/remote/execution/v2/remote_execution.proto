@@ -1644,6 +1644,20 @@ message ExecuteRequest {
   // `output_files` (DEPRECATED since v2.1) in the
   // [Command][build.bazel.remote.execution.v2.Command] message.
   repeated string inline_output_files = 12;
+
+  // A hint to the server that the client wants to read the standard output
+  // and standard error of the action while it executes, for example to show
+  // them to a user who is waiting for the action. If set, the server SHOULD
+  // set
+  // [stdout_stream_name][build.bazel.remote.execution.v2.ExecuteOperationMetadata.stdout_stream_name]
+  // and
+  // [stderr_stream_name][build.bazel.remote.execution.v2.ExecuteOperationMetadata.stderr_stream_name]
+  // in the metadata of the operation if it supports streaming them.
+  //
+  // The server MAY set the stream names even if this field isn't set, and it
+  // MAY merge the execution with an in-flight execution of the same action
+  // whose output isn't streamed.
+  bool stream_stdout_stderr = 13;
 }
 
 // A `LogFile` is a log stored in the CAS.
@@ -1743,12 +1757,18 @@ message ExecuteOperationMetadata {
 
   // If set, the client can use this resource name with
   // [ByteStream.Read][google.bytestream.ByteStream.Read] to stream the
-  // standard output from the endpoint hosting streamed responses.
+  // standard output from the endpoint hosting streamed responses. A client
+  // can request these fields to be filled via
+  // [ExecuteRequest.stream_stdout_stderr][build.bazel.remote.execution.v2.ExecuteRequest.stream_stdout_stderr].
+  // Servers MAY set them even if the client didn't request it.
   string stdout_stream_name = 3;
 
   // If set, the client can use this resource name with
   // [ByteStream.Read][google.bytestream.ByteStream.Read] to stream the
-  // standard error from the endpoint hosting streamed responses.
+  // standard error from the endpoint hosting streamed responses. A client
+  // can request these fields to be filled via
+  // [ExecuteRequest.stream_stdout_stderr][build.bazel.remote.execution.v2.ExecuteRequest.stream_stdout_stderr].
+  // Servers MAY set them even if the client didn't request it.
   string stderr_stream_name = 4;
 
   // The client can read this field to view details about the ongoing

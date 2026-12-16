@@ -2470,8 +2470,21 @@ type ExecuteRequest struct {
 	// `output_files` (DEPRECATED since v2.1) in the
 	// [Command][build.bazel.remote.execution.v2.Command] message.
 	InlineOutputFiles []string `protobuf:"bytes,12,rep,name=inline_output_files,json=inlineOutputFiles,proto3" json:"inline_output_files,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// A hint to the server that the client wants to read the standard output
+	// and standard error of the action while it executes, for example to show
+	// them to a user who is waiting for the action. If set, the server SHOULD
+	// set
+	// [stdout_stream_name][build.bazel.remote.execution.v2.ExecuteOperationMetadata.stdout_stream_name]
+	// and
+	// [stderr_stream_name][build.bazel.remote.execution.v2.ExecuteOperationMetadata.stderr_stream_name]
+	// in the metadata of the operation if it supports streaming them.
+	//
+	// The server MAY set the stream names even if this field isn't set, and it
+	// MAY merge the execution with an in-flight execution of the same action
+	// whose output isn't streamed.
+	StreamStdoutStderr bool `protobuf:"varint,13,opt,name=stream_stdout_stderr,json=streamStdoutStderr,proto3" json:"stream_stdout_stderr,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ExecuteRequest) Reset() {
@@ -2565,6 +2578,13 @@ func (x *ExecuteRequest) GetInlineOutputFiles() []string {
 		return x.InlineOutputFiles
 	}
 	return nil
+}
+
+func (x *ExecuteRequest) GetStreamStdoutStderr() bool {
+	if x != nil {
+		return x.StreamStdoutStderr
+	}
+	return false
 }
 
 // A `LogFile` is a log stored in the CAS.
@@ -2790,11 +2810,17 @@ type ExecuteOperationMetadata struct {
 	ActionDigest *Digest `protobuf:"bytes,2,opt,name=action_digest,json=actionDigest,proto3" json:"action_digest,omitempty"`
 	// If set, the client can use this resource name with
 	// [ByteStream.Read][google.bytestream.ByteStream.Read] to stream the
-	// standard output from the endpoint hosting streamed responses.
+	// standard output from the endpoint hosting streamed responses. A client
+	// can request these fields to be filled via
+	// [ExecuteRequest.stream_stdout_stderr][build.bazel.remote.execution.v2.ExecuteRequest.stream_stdout_stderr].
+	// Servers MAY set them even if the client didn't request it.
 	StdoutStreamName string `protobuf:"bytes,3,opt,name=stdout_stream_name,json=stdoutStreamName,proto3" json:"stdout_stream_name,omitempty"`
 	// If set, the client can use this resource name with
 	// [ByteStream.Read][google.bytestream.ByteStream.Read] to stream the
-	// standard error from the endpoint hosting streamed responses.
+	// standard error from the endpoint hosting streamed responses. A client
+	// can request these fields to be filled via
+	// [ExecuteRequest.stream_stdout_stderr][build.bazel.remote.execution.v2.ExecuteRequest.stream_stdout_stderr].
+	// Servers MAY set them even if the client didn't request it.
 	StderrStreamName string `protobuf:"bytes,4,opt,name=stderr_stream_name,json=stderrStreamName,proto3" json:"stderr_stream_name,omitempty"`
 	// The client can read this field to view details about the ongoing
 	// execution.
@@ -5810,7 +5836,7 @@ const file_build_bazel_remote_execution_v2_remote_execution_proto_rawDesc = "" +
 	"\x0fExecutionPolicy\x12\x1a\n" +
 	"\bpriority\x18\x01 \x01(\x05R\bpriority\"0\n" +
 	"\x12ResultsCachePolicy\x12\x1a\n" +
-	"\bpriority\x18\x01 \x01(\x05R\bpriority\"\xdf\x04\n" +
+	"\bpriority\x18\x01 \x01(\x05R\bpriority\"\x91\x05\n" +
 	"\x0eExecuteRequest\x12#\n" +
 	"\rinstance_name\x18\x01 \x01(\tR\finstanceName\x12*\n" +
 	"\x11skip_cache_lookup\x18\x03 \x01(\bR\x0fskipCacheLookup\x12L\n" +
@@ -5821,7 +5847,8 @@ const file_build_bazel_remote_execution_v2_remote_execution_proto_rawDesc = "" +
 	"\rinline_stdout\x18\n" +
 	" \x01(\bR\finlineStdout\x12#\n" +
 	"\rinline_stderr\x18\v \x01(\bR\finlineStderr\x12.\n" +
-	"\x13inline_output_files\x18\f \x03(\tR\x11inlineOutputFilesJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06\"q\n" +
+	"\x13inline_output_files\x18\f \x03(\tR\x11inlineOutputFiles\x120\n" +
+	"\x14stream_stdout_stderr\x18\r \x01(\bR\x12streamStdoutStderrJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06\"q\n" +
 	"\aLogFile\x12?\n" +
 	"\x06digest\x18\x01 \x01(\v2'.build.bazel.remote.execution.v2.DigestR\x06digest\x12%\n" +
 	"\x0ehuman_readable\x18\x02 \x01(\bR\rhumanReadable\"\x8f\x03\n" +
