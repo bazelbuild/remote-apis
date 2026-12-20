@@ -1764,6 +1764,29 @@ message ExecuteOperationMetadata {
   // function using the length of the action digest hash and the digest
   // functions announced in the server's capabilities.
   DigestFunction.Value digest_function = 6;
+
+  // If set, the digest of a blob in the Content Addressable Storage that
+  // contains a snapshot of the standard output that has been written by
+  // the action so far. The blob's digest is computed using `digest_function`.
+  //
+  // As execution progresses, the server MAY replace the snapshot with newer
+  // ones. Each snapshot MUST contain all previously advertised snapshots as
+  // a prefix. As updates to the operation may be coalesced, the client is
+  // not guaranteed to observe every snapshot. A client that has already
+  // received N bytes of output and observes a new snapshot SHOULD therefore
+  // continue reading the new snapshot at offset N, as opposed to reading it
+  // from the start.
+  //
+  // Snapshots are provided on a best-effort basis. They MAY lag behind the
+  // output actually written by the action, and the server MAY stop updating
+  // them at any point. The authoritative output of the action is the one
+  // provided in the [ActionResult][build.bazel.remote.execution.v2.ActionResult].
+  Digest stdout_digest = 7;
+
+  // If set, the digest of a blob in the Content Addressable Storage that
+  // contains a snapshot of the standard error that has been written by the
+  // action so far. The same rules apply as for `stdout_digest`.
+  Digest stderr_digest = 8;
 }
 
 // A request message for
