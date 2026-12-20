@@ -757,6 +757,20 @@ const (
 // message.  Servers MAY use this header to assist in routing requests to the
 // appropriate backend.
 //
+// Clients that are aware of chunking (i.e., that obtain chunk digests through
+// [GetChunkMapping][build.bazel.remote.execution.v2.ContentAddressableStorage.GetChunkMapping]
+// or register them through
+// [RegisterChunkMapping][build.bazel.remote.execution.v2.ContentAddressableStorage.RegisterChunkMapping])
+// SHOULD NOT use the ByteStream API to read or write an individual chunk if
+// that chunk is small enough to fit in a single batch request, taking into
+// account [CacheCapabilities.max_batch_total_size_bytes][build.bazel.remote.execution.v2.CacheCapabilities.max_batch_total_size_bytes]
+// and the message size limit of the protocol in use. Such clients SHOULD use
+// [BatchReadBlobs][build.bazel.remote.execution.v2.ContentAddressableStorage.BatchReadBlobs]
+// and
+// [BatchUpdateBlobs][build.bazel.remote.execution.v2.ContentAddressableStorage.BatchUpdateBlobs]
+// instead, even if only a single chunk needs to be transferred. This avoids
+// the overhead of setting up a stream for every chunk.
+//
 // The lifetime of entries in the CAS is implementation specific, but it SHOULD
 // be long enough to allow for newly-added and recently looked-up entries to be
 // used in subsequent calls (e.g. to
@@ -1277,6 +1291,20 @@ type ContentAddressableStorage_RegisterChunkMappingClient = grpc.ClientStreaming
 // If set, the contents of the header MUST match the `resource_name` of the request
 // message.  Servers MAY use this header to assist in routing requests to the
 // appropriate backend.
+//
+// Clients that are aware of chunking (i.e., that obtain chunk digests through
+// [GetChunkMapping][build.bazel.remote.execution.v2.ContentAddressableStorage.GetChunkMapping]
+// or register them through
+// [RegisterChunkMapping][build.bazel.remote.execution.v2.ContentAddressableStorage.RegisterChunkMapping])
+// SHOULD NOT use the ByteStream API to read or write an individual chunk if
+// that chunk is small enough to fit in a single batch request, taking into
+// account [CacheCapabilities.max_batch_total_size_bytes][build.bazel.remote.execution.v2.CacheCapabilities.max_batch_total_size_bytes]
+// and the message size limit of the protocol in use. Such clients SHOULD use
+// [BatchReadBlobs][build.bazel.remote.execution.v2.ContentAddressableStorage.BatchReadBlobs]
+// and
+// [BatchUpdateBlobs][build.bazel.remote.execution.v2.ContentAddressableStorage.BatchUpdateBlobs]
+// instead, even if only a single chunk needs to be transferred. This avoids
+// the overhead of setting up a stream for every chunk.
 //
 // The lifetime of entries in the CAS is implementation specific, but it SHOULD
 // be long enough to allow for newly-added and recently looked-up entries to be
