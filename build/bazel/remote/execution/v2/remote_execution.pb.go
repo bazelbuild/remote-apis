@@ -4044,8 +4044,82 @@ type RegisterChunkMappingRequest struct {
 	// use the value from the first request and ignore values sent on subsequent
 	// requests.
 	ChunkingFunction ChunkingFunction_Value `protobuf:"varint,5,opt,name=chunking_function,json=chunkingFunction,proto3,enum=build.bazel.remote.execution.v2.ChunkingFunction_Value" json:"chunking_function,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The state of the hash function after it has processed the contents of
+	// the first chunk listed in `chunk_digests`, but before finalization
+	// (i.e., padding and processing of the length) was applied.
+	//
+	// This field is a hint that allows servers to validate the digest of the
+	// spliced blob without reading and rehashing the contents of the first
+	// chunk. It does not alter the contents of the spliced blob. Servers MAY
+	// ignore this hint for any reason (e.g., because they do not support it,
+	// because the digest function is not supported, or because the hint is
+	// malformed), in which case they validate the digest of the spliced blob
+	// by hashing all chunks. Servers MUST use the value from the first request
+	// and ignore values sent on subsequent requests.
+	//
+	// For digest functions based on the Merkle-Damgård construction, the
+	// digest of a blob is fully determined by this state and the size of the
+	// blob. Servers can therefore compute the digest of the first chunk by
+	// applying finalization to the state, using the size of the first chunk as
+	// the message length.
+	//
+	// Hasher states are encoded as follows, where `size_bytes` denotes the size
+	// of the first chunk:
+	//
+	//   - SHA256: The eight 32-bit working variables H0 to H7 of the
+	//     intermediate hash value, encoded in big-endian byte order (32 bytes),
+	//     followed by the trailing `size_bytes % 64` bytes of the first chunk
+	//     that do not form a complete 64-byte message block.
+	//   - SHA384 and SHA512: The eight 64-bit working variables H0 to H7 of the
+	//     intermediate hash value, encoded in big-endian byte order (64 bytes),
+	//     followed by the trailing `size_bytes % 128` bytes of the first chunk
+	//     that do not form a complete 128-byte message block. For SHA384, all
+	//     eight working variables are included, as opposed to only the six that
+	//     form the digest.
+	//
+	// Hasher states for other digest functions are not defined, and servers
+	// MUST ignore this hint for those digest functions.
+	//
+	// In order to ensure data consistency of the CAS, servers that make use of
+	// this hint MUST proceed as follows:
+	//
+	//  1. Apply finalization to the hasher state, using the size of the first
+	//     chunk as the message length, and check that the result is equal to
+	//     the hash of the first chunk. If not, servers MUST ignore this hint.
+	//  2. Check that the first chunk is present in the CAS, as is required for
+	//     all chunks.
+	//  3. Resume hashing from the hasher state over the contents of the
+	//     remaining chunks listed in `chunk_digests`, apply finalization using
+	//     the size of the spliced blob, and check that the resulting digest
+	//     matches `blob_digest`.
+	//
+	// This procedure is sound, as constructing a hasher state that finalizes
+	// to the hash of the first chunk, but is not the state obtained by
+	// hashing the first chunk, requires finding a collision in the compression
+	// function of the digest function. For this reason, this hint is only
+	// defined for digest functions belonging to the SHA-2 family.
+	//
+	// If `chunking_function` is set to a content-defined chunking algorithm,
+	// the contents of the first chunk SHOULD end at a chunk boundary as
+	// determined by that algorithm, as opposed to ending at a boundary that
+	// was only introduced because the end of the data was reached. This
+	// ensures that the chunks of the first chunk, followed by the remaining
+	// chunks listed in `chunk_digests`, are identical to the chunks that would
+	// be obtained by applying the chunking algorithm to the spliced blob,
+	// thereby maximizing deduplication of chunk data.
+	//
+	// Clients that create a sequence of blobs by repeatedly appending data can
+	// therefore retain the hasher state up to the last chunk boundary of the
+	// most recently created blob, ensure that the data up to that boundary is
+	// present in the CAS as a separate blob, and list that blob as the first
+	// chunk. The remaining data of the most recently created blob is then
+	// chunked together with the newly appended data. This allows the next blob
+	// in the sequence to be created without having access to the full
+	// contents of any of the previously created blobs, and keeps the size of
+	// the request proportional to the amount of data appended.
+	FirstChunkHasherState []byte `protobuf:"bytes,6,opt,name=first_chunk_hasher_state,json=firstChunkHasherState,proto3" json:"first_chunk_hasher_state,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *RegisterChunkMappingRequest) Reset() {
@@ -4111,6 +4185,13 @@ func (x *RegisterChunkMappingRequest) GetChunkingFunction() ChunkingFunction_Val
 		return x.ChunkingFunction
 	}
 	return ChunkingFunction_UNKNOWN
+}
+
+func (x *RegisterChunkMappingRequest) GetFirstChunkHasherState() []byte {
+	if x != nil {
+		return x.FirstChunkHasherState
+	}
+	return nil
 }
 
 // A response message for
@@ -5929,14 +6010,15 @@ const file_build_bazel_remote_execution_v2_remote_execution_proto_rawDesc = "" +
 	"blobDigest\x12L\n" +
 	"\rchunk_digests\x18\x03 \x03(\v2'.build.bazel.remote.execution.v2.DigestR\fchunkDigests\x12^\n" +
 	"\x0fdigest_function\x18\x04 \x01(\x0e25.build.bazel.remote.execution.v2.DigestFunction.ValueR\x0edigestFunction\x12d\n" +
-	"\x11chunking_function\x18\x05 \x01(\x0e27.build.bazel.remote.execution.v2.ChunkingFunction.ValueR\x10chunkingFunction\"\xa0\x03\n" +
+	"\x11chunking_function\x18\x05 \x01(\x0e27.build.bazel.remote.execution.v2.ChunkingFunction.ValueR\x10chunkingFunction\"\xd9\x03\n" +
 	"\x1bRegisterChunkMappingRequest\x12#\n" +
 	"\rinstance_name\x18\x01 \x01(\tR\finstanceName\x12H\n" +
 	"\vblob_digest\x18\x02 \x01(\v2'.build.bazel.remote.execution.v2.DigestR\n" +
 	"blobDigest\x12L\n" +
 	"\rchunk_digests\x18\x03 \x03(\v2'.build.bazel.remote.execution.v2.DigestR\fchunkDigests\x12^\n" +
 	"\x0fdigest_function\x18\x04 \x01(\x0e25.build.bazel.remote.execution.v2.DigestFunction.ValueR\x0edigestFunction\x12d\n" +
-	"\x11chunking_function\x18\x05 \x01(\x0e27.build.bazel.remote.execution.v2.ChunkingFunction.ValueR\x10chunkingFunction\"^\n" +
+	"\x11chunking_function\x18\x05 \x01(\x0e27.build.bazel.remote.execution.v2.ChunkingFunction.ValueR\x10chunkingFunction\x127\n" +
+	"\x18first_chunk_hasher_state\x18\x06 \x01(\fR\x15firstChunkHasherState\"^\n" +
 	"\x12SpliceBlobResponse\x12H\n" +
 	"\vblob_digest\x18\x01 \x01(\v2'.build.bazel.remote.execution.v2.DigestR\n" +
 	"blobDigest\"=\n" +
