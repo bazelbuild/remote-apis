@@ -99,6 +99,8 @@ type ExecutionClient interface {
 	//     available. The client may be able to fix the errors and retry.
 	//   - `RESOURCE_EXHAUSTED`: There is insufficient quota of some resource to run
 	//     the action.
+	//   - `OUT_OF_RANGE`: The action exceeded a size limit set by the server.
+	//     The client SHOULD NOT retry unless the action or the limit changes.
 	//   - `UNAVAILABLE`: Due to a transient condition, such as all workers being
 	//     occupied (and the server does not support a queue), the action could not
 	//     be started. The client should retry.
@@ -249,6 +251,8 @@ type ExecutionServer interface {
 	//     available. The client may be able to fix the errors and retry.
 	//   - `RESOURCE_EXHAUSTED`: There is insufficient quota of some resource to run
 	//     the action.
+	//   - `OUT_OF_RANGE`: The action exceeded a size limit set by the server.
+	//     The client SHOULD NOT retry unless the action or the limit changes.
 	//   - `UNAVAILABLE`: Due to a transient condition, such as all workers being
 	//     occupied (and the server does not support a queue), the action could not
 	//     be started. The client should retry.

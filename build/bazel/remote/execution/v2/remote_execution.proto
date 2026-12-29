@@ -90,6 +90,8 @@ service Execution {
   //   available. The client may be able to fix the errors and retry.
   // * `RESOURCE_EXHAUSTED`: There is insufficient quota of some resource to run
   //   the action.
+  // * `OUT_OF_RANGE`: The action exceeded a size limit set by the server.
+  //   The client SHOULD NOT retry unless the action or the limit changes.
   // * `UNAVAILABLE`: Due to a transient condition, such as all workers being
   //   occupied (and the server does not support a queue), the action could not
   //   be started. The client should retry.
@@ -2494,6 +2496,23 @@ message CacheCapabilities {
   // The parameters for the RepMaxCDC chunking algorithm.
   // If set, the server supports the RepMaxCDC chunking algorithm.
   RepMaxCdcParams rep_max_cdc_params = 12;
+
+  // The maximum size in uncompressed bytes that the server will accept for
+  // stdout or stderr in an `UpdateActionResult` request. The limit applies
+  // to each stream separately. A value of 0 means no limit is advertised.
+  // Servers MUST NOT advertise negative values and clients SHOULD ignore them.
+  //
+  // Clients SHOULD check both streams before uploading blobs to the CAS.
+  // If either exceeds the advertised limit, clients SHOULD skip
+  // `UpdateActionResult` and any uploads needed only for that update.
+  // Servers MUST reject such updates with `INVALID_ARGUMENT`. The limit
+  // applies to both inline data (`stdout_raw` and `stderr_raw`) and referenced
+  // blobs (`stdout_digest.size_bytes` and `stderr_digest.size_bytes`).
+  //
+  // This limit does not apply to cache reads or to CAS uploads themselves.
+  // If `max_cas_blob_size_bytes` is positive, this value SHOULD NOT exceed it.
+  // Batch and message size limits still apply.
+  int64 max_stdout_stderr_size_bytes = 14;
 }
 
 // Parameters for the FastCDC content-defined chunking algorithm.
@@ -2608,6 +2627,29 @@ message ExecutionCapabilities {
   // remote execution system MUST use the same digest function as the
   // one used to construct the action.
   repeated DigestFunction.Value digest_functions = 5;
+
+  // The maximum size in uncompressed bytes of stdout or stderr produced by
+  // an action. The limit applies to each stream separately. A value of 0
+  // means no limit is advertised.
+  // Servers MUST NOT advertise negative values and clients SHOULD ignore them.
+  //
+  // The server MAY stream output as it is produced. It MUST NOT stream
+  // any bytes beyond the limit or upload them to the CAS.
+  //
+  // If either stream exceeds the limit, the server MUST return `OUT_OF_RANGE`
+  // in `ExecuteResponse.status` and SHOULD identify the stream and the limit
+  // in the status message.
+  //
+  // In this case, the server MAY return a prefix of either or both streams
+  // in `ExecuteResponse.result`, up to the limit for each. The client SHOULD
+  // check `ExecuteResponse.status`, as the end of a live stream does not
+  // imply that the output is complete.
+  //
+  // This limit is independent of the limit on `UpdateActionResult` and does
+  // not apply to cached results returned by `Execute`. If the server uploads
+  // these streams to a CAS with a positive `max_cas_blob_size_bytes`, this
+  // value SHOULD NOT exceed that limit.
+  int64 max_stdout_stderr_size_bytes = 7;
 }
 
 // Details for the tool used to call the API.
