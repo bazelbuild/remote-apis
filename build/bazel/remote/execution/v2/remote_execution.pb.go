@@ -4608,8 +4608,24 @@ type CacheCapabilities struct {
 	// The parameters for the RepMaxCDC chunking algorithm.
 	// If set, the server supports the RepMaxCDC chunking algorithm.
 	RepMaxCdcParams *RepMaxCdcParams `protobuf:"bytes,12,opt,name=rep_max_cdc_params,json=repMaxCdcParams,proto3" json:"rep_max_cdc_params,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The maximum size in uncompressed bytes that the server will accept for
+	// stdout or stderr in an `UpdateActionResult` request. The limit applies
+	// to each stream separately. A value of 0 means no limit is advertised.
+	// Servers MUST NOT advertise negative values and clients SHOULD ignore them.
+	//
+	// Clients SHOULD check both streams before uploading blobs to the CAS.
+	// If either exceeds the advertised limit, clients SHOULD skip
+	// `UpdateActionResult` and any uploads needed only for that update.
+	// Servers MUST reject such updates with `INVALID_ARGUMENT`. The limit
+	// applies to both inline data (`stdout_raw` and `stderr_raw`) and referenced
+	// blobs (`stdout_digest.size_bytes` and `stderr_digest.size_bytes`).
+	//
+	// This limit does not apply to cache reads or to CAS uploads themselves.
+	// If `max_cas_blob_size_bytes` is positive, this value SHOULD NOT exceed it.
+	// Batch and message size limits still apply.
+	MaxStdoutStderrSizeBytes int64 `protobuf:"varint,14,opt,name=max_stdout_stderr_size_bytes,json=maxStdoutStderrSizeBytes,proto3" json:"max_stdout_stderr_size_bytes,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *CacheCapabilities) Reset() {
@@ -4724,6 +4740,13 @@ func (x *CacheCapabilities) GetRepMaxCdcParams() *RepMaxCdcParams {
 		return x.RepMaxCdcParams
 	}
 	return nil
+}
+
+func (x *CacheCapabilities) GetMaxStdoutStderrSizeBytes() int64 {
+	if x != nil {
+		return x.MaxStdoutStderrSizeBytes
+	}
+	return 0
 }
 
 // Parameters for the FastCDC content-defined chunking algorithm.
@@ -4929,8 +4952,30 @@ type ExecutionCapabilities struct {
 	// remote execution system MUST use the same digest function as the
 	// one used to construct the action.
 	DigestFunctions []DigestFunction_Value `protobuf:"varint,5,rep,packed,name=digest_functions,json=digestFunctions,proto3,enum=build.bazel.remote.execution.v2.DigestFunction_Value" json:"digest_functions,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The maximum size in uncompressed bytes of stdout or stderr produced by
+	// an action. The limit applies to each stream separately. A value of 0
+	// means no limit is advertised.
+	// Servers MUST NOT advertise negative values and clients SHOULD ignore them.
+	//
+	// The server MAY stream output as it is produced. It MUST NOT stream
+	// any bytes beyond the limit or upload them to the CAS.
+	//
+	// If either stream exceeds the limit, the server MUST return `OUT_OF_RANGE`
+	// in `ExecuteResponse.status` and SHOULD identify the stream and the limit
+	// in the status message.
+	//
+	// In this case, the server MAY return a prefix of either or both streams
+	// in `ExecuteResponse.result`, up to the limit for each. The client SHOULD
+	// check `ExecuteResponse.status`, as the end of a live stream does not
+	// imply that the output is complete.
+	//
+	// This limit is independent of the limit on `UpdateActionResult` and does
+	// not apply to cached results returned by `Execute`. If the server uploads
+	// these streams to a CAS with a positive `max_cas_blob_size_bytes`, this
+	// value SHOULD NOT exceed that limit.
+	MaxStdoutStderrSizeBytes int64 `protobuf:"varint,7,opt,name=max_stdout_stderr_size_bytes,json=maxStdoutStderrSizeBytes,proto3" json:"max_stdout_stderr_size_bytes,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *ExecutionCapabilities) Reset() {
@@ -4996,6 +5041,13 @@ func (x *ExecutionCapabilities) GetDigestFunctions() []DigestFunction_Value {
 		return x.DigestFunctions
 	}
 	return nil
+}
+
+func (x *ExecutionCapabilities) GetMaxStdoutStderrSizeBytes() int64 {
+	if x != nil {
+		return x.MaxStdoutStderrSizeBytes
+	}
+	return 0
 }
 
 // Details for the tool used to call the API.
@@ -5994,7 +6046,7 @@ const file_build_bazel_remote_execution_v2_remote_execution_proto_rawDesc = "" +
 	"\x04ZSTD\x10\x01\x12\v\n" +
 	"\aDEFLATE\x10\x02\x12\n" +
 	"\n" +
-	"\x06BROTLI\x10\x03\"\xfc\b\n" +
+	"\x06BROTLI\x10\x03\"\xbc\t\n" +
 	"\x11CacheCapabilities\x12`\n" +
 	"\x10digest_functions\x18\x01 \x03(\x0e25.build.bazel.remote.execution.v2.DigestFunction.ValueR\x0fdigestFunctions\x12\x87\x01\n" +
 	" action_cache_update_capabilities\x18\x02 \x01(\v2>.build.bazel.remote.execution.v2.ActionCacheUpdateCapabilitiesR\x1dactionCacheUpdateCapabilities\x12u\n" +
@@ -6008,19 +6060,21 @@ const file_build_bazel_remote_execution_v2_remote_execution_proto_rawDesc = "" +
 	"\x13splice_blob_support\x18\n" +
 	" \x01(\bR\x11spliceBlobSupport\x12c\n" +
 	"\x14fast_cdc_2020_params\x18\v \x01(\v22.build.bazel.remote.execution.v2.FastCdc2020ParamsR\x11fastCdc2020Params\x12]\n" +
-	"\x12rep_max_cdc_params\x18\f \x01(\v20.build.bazel.remote.execution.v2.RepMaxCdcParamsR\x0frepMaxCdcParams\"X\n" +
+	"\x12rep_max_cdc_params\x18\f \x01(\v20.build.bazel.remote.execution.v2.RepMaxCdcParamsR\x0frepMaxCdcParams\x12>\n" +
+	"\x1cmax_stdout_stderr_size_bytes\x18\x0e \x01(\x03R\x18maxStdoutStderrSizeBytes\"X\n" +
 	"\x11FastCdc2020Params\x12/\n" +
 	"\x14avg_chunk_size_bytes\x18\x01 \x01(\x04R\x11avgChunkSizeBytes\x12\x12\n" +
 	"\x04seed\x18\x02 \x01(\rR\x04seed\"p\n" +
 	"\x0fRepMaxCdcParams\x12/\n" +
 	"\x14min_chunk_size_bytes\x18\x01 \x01(\x04R\x11minChunkSizeBytes\x12,\n" +
-	"\x12horizon_size_bytes\x18\x02 \x01(\x04R\x10horizonSizeBytes\"\xb7\x03\n" +
+	"\x12horizon_size_bytes\x18\x02 \x01(\x04R\x10horizonSizeBytes\"\xf7\x03\n" +
 	"\x15ExecutionCapabilities\x12^\n" +
 	"\x0fdigest_function\x18\x01 \x01(\x0e25.build.bazel.remote.execution.v2.DigestFunction.ValueR\x0edigestFunction\x12!\n" +
 	"\fexec_enabled\x18\x02 \x01(\bR\vexecEnabled\x12}\n" +
 	"\x1fexecution_priority_capabilities\x18\x03 \x01(\v25.build.bazel.remote.execution.v2.PriorityCapabilitiesR\x1dexecutionPriorityCapabilities\x12:\n" +
 	"\x19supported_node_properties\x18\x04 \x03(\tR\x17supportedNodeProperties\x12`\n" +
-	"\x10digest_functions\x18\x05 \x03(\x0e25.build.bazel.remote.execution.v2.DigestFunction.ValueR\x0fdigestFunctions\"M\n" +
+	"\x10digest_functions\x18\x05 \x03(\x0e25.build.bazel.remote.execution.v2.DigestFunction.ValueR\x0fdigestFunctions\x12>\n" +
+	"\x1cmax_stdout_stderr_size_bytes\x18\a \x01(\x03R\x18maxStdoutStderrSizeBytes\"M\n" +
 	"\vToolDetails\x12\x1b\n" +
 	"\ttool_name\x18\x01 \x01(\tR\btoolName\x12!\n" +
 	"\ftool_version\x18\x02 \x01(\tR\vtoolVersion\"\xda\x02\n" +
